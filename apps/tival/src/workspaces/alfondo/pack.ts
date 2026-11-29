@@ -18,6 +18,25 @@ export const ALFONDO_MEMBERS: WorkspaceMember[] = SEED_USERS.map((u) => ({
 
 export const ALFONDO_SEGMENTS: WorkspaceSegment[] = [
   {
+    id: "s0",
+    code: "S0",
+    name: "Funder / contratación",
+    blurb:
+      "Lead de contratación Funder (Alfonsito). No clasifica S1–S3; pipeline propio de venta.",
+    criteria: [
+      {
+        key: "origen",
+        label: "Origen",
+        hint: "Booking Alfonsito · iniciativa contratación",
+      },
+      {
+        key: "logica",
+        label: "Lógica comercial",
+        hint: "Reunión corta → diagnóstico → propuesta → cierre",
+      },
+    ],
+  },
+  {
     id: "s1",
     code: "S1",
     name: "Sin ventas formales / validación inicial",
@@ -142,6 +161,7 @@ export const alfondoPack: WorkspacePack = {
   },
   landingAliases: [
     { match: /noviembre-startup/, initiativeSlug: "noviembre-startup" },
+    { match: /contratacion|funder|alfonsito/, initiativeSlug: "contratacion" },
     { match: /diagnostico|diag/, initiativeSlug: "diagnostico" },
     { match: /ley|guia/, initiativeSlug: "guia-ley-id" },
     { match: /webinar/, initiativeSlug: "webinar-start-2026" },

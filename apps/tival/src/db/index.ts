@@ -10,7 +10,7 @@ export type Db =
   | ReturnType<typeof drizzlePglite<typeof schema>>;
 
 /** Subir cuando se agreguen tablas/columnas en ensure* (hot-reload seguro). */
-const SCHEMA_ENSURE_VERSION = 5;
+const SCHEMA_ENSURE_VERSION = 6;
 
 const globalForDb = globalThis as unknown as {
   pgClient?: ReturnType<typeof postgres>;
@@ -331,6 +331,36 @@ async function ensurePgliteSchema(client: PGlite) {
       ON email_thread_cases(thread_id, case_id);
     CREATE INDEX IF NOT EXISTS email_thread_cases_case ON email_thread_cases(case_id);
 
+    CREATE TABLE IF NOT EXISTS bookings (
+      id uuid PRIMARY KEY,
+      workspace_id uuid NOT NULL REFERENCES workspaces(id),
+      idempotency_key text NOT NULL,
+      source text NOT NULL,
+      initiative_slug text,
+      calendar_profile text NOT NULL,
+      status text NOT NULL DEFAULT 'confirmed',
+      slot_start timestamptz NOT NULL,
+      slot_end timestamptz NOT NULL,
+      timezone text NOT NULL,
+      contact_full_name text NOT NULL,
+      contact_email text NOT NULL,
+      contact_phone text,
+      brief text,
+      qualification jsonb,
+      meta jsonb,
+      google_calendar_event_id text,
+      meet_url text,
+      meet_code text,
+      case_id uuid REFERENCES cases(id),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS bookings_workspace_idempotency
+      ON bookings(workspace_id, idempotency_key);
+    CREATE INDEX IF NOT EXISTS bookings_workspace_slot
+      ON bookings(workspace_id, slot_start);
+    CREATE INDEX IF NOT EXISTS bookings_source ON bookings(source);
+
     DO $$ BEGIN
       ALTER TYPE integration_provider ADD VALUE IF NOT EXISTS 'gmail';
     EXCEPTION WHEN others THEN null; END $$;
@@ -431,6 +461,36 @@ async function ensurePostgresColumns(sql: ReturnType<typeof postgres>) {
     CREATE UNIQUE INDEX IF NOT EXISTS email_thread_cases_pair
       ON email_thread_cases(thread_id, case_id);
     CREATE INDEX IF NOT EXISTS email_thread_cases_case ON email_thread_cases(case_id);
+
+    CREATE TABLE IF NOT EXISTS bookings (
+      id uuid PRIMARY KEY,
+      workspace_id uuid NOT NULL REFERENCES workspaces(id),
+      idempotency_key text NOT NULL,
+      source text NOT NULL,
+      initiative_slug text,
+      calendar_profile text NOT NULL,
+      status text NOT NULL DEFAULT 'confirmed',
+      slot_start timestamptz NOT NULL,
+      slot_end timestamptz NOT NULL,
+      timezone text NOT NULL,
+      contact_full_name text NOT NULL,
+      contact_email text NOT NULL,
+      contact_phone text,
+      brief text,
+      qualification jsonb,
+      meta jsonb,
+      google_calendar_event_id text,
+      meet_url text,
+      meet_code text,
+      case_id uuid REFERENCES cases(id),
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS bookings_workspace_idempotency
+      ON bookings(workspace_id, idempotency_key);
+    CREATE INDEX IF NOT EXISTS bookings_workspace_slot
+      ON bookings(workspace_id, slot_start);
+    CREATE INDEX IF NOT EXISTS bookings_source ON bookings(source);
   `);
   globalForDb.migrated = true;
   globalForDb.schemaEnsureVersion = SCHEMA_ENSURE_VERSION;

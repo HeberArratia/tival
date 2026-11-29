@@ -576,8 +576,57 @@ export const emailThreadCases = pgTable(
   ]
 );
 
+/**
+ * Reservas vía API de booking (sin Calendly).
+ * MVP calendar-first: Meet + fila; case_id llega después.
+ */
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    /** Idempotencia S2S (UUID del BFF). */
+    idempotencyKey: text("idempotency_key").notNull(),
+    source: text("source").notNull(),
+    initiativeSlug: text("initiative_slug"),
+    calendarProfile: text("calendar_profile").notNull(),
+    status: text("status").notNull().default("confirmed"),
+    slotStart: timestamp("slot_start", { withTimezone: true }).notNull(),
+    slotEnd: timestamp("slot_end", { withTimezone: true }).notNull(),
+    timezone: text("timezone").notNull(),
+    contactFullName: text("contact_full_name").notNull(),
+    contactEmail: text("contact_email").notNull(),
+    contactPhone: text("contact_phone"),
+    brief: text("brief"),
+    qualification: jsonb("qualification").$type<Record<string, unknown>>(),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    googleCalendarEventId: text("google_calendar_event_id"),
+    meetUrl: text("meet_url"),
+    meetCode: text("meet_code"),
+    /** Futuro: oportunidad creada tras agendar. */
+    caseId: uuid("case_id").references(() => cases.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex("bookings_workspace_idempotency").on(
+      t.workspaceId,
+      t.idempotencyKey
+    ),
+    index("bookings_workspace_slot").on(t.workspaceId, t.slotStart),
+    index("bookings_source").on(t.source),
+  ]
+);
+
 export type ProductRow = typeof products.$inferSelect;
 export type GmailMailbox = typeof gmailMailboxes.$inferSelect;
 export type EmailThread = typeof emailThreads.$inferSelect;
 export type EmailMessage = typeof emailMessages.$inferSelect;
 export type EmailThreadCase = typeof emailThreadCases.$inferSelect;
+export type BookingRow = typeof bookings.$inferSelect;

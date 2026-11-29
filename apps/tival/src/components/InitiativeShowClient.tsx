@@ -55,9 +55,11 @@ export function InitiativeShowClient({ slug }: { slug: string }) {
   const canvasHref =
     ini.slug === "diagnostico" || ini.slug === "diagnostico-innovacion"
       ? "/procesos/diagnostico"
-      : pb.slug === "consultoria"
-        ? "/procesos/diagnostico"
-        : null;
+      : ini.slug === "contratacion" || pb.slug === "funder"
+        ? "/procesos/funder"
+        : pb.slug === "consultoria"
+          ? "/procesos/diagnostico"
+          : null;
 
   return (
     <AppShell active="iniciativas">

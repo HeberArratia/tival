@@ -39,6 +39,8 @@ import { ClosingScoreEditor } from "@/components/ClosingScoreEditor";
 import { DealFitEditor } from "@/components/DealFitEditor";
 import { DiagnosticoEnrichmentPanel } from "@/components/DiagnosticoAnswers";
 import { NoviembreStartupSolicitudPanel } from "@/components/NoviembreStartupSolicitud";
+import { FunderActions } from "@/components/FunderActions";
+import { FunderBookingPanel } from "@/components/FunderBookingPanel";
 import { VentaDirectaActions } from "@/components/VentaDirectaActions";
 import {
   OpportunityExtras,
@@ -149,8 +151,10 @@ export default async function IniciativaOportunidadPage({
   });
   const productsTotal = sumQuotedPrices(quotedLines);
   const isVentaDirecta = stages.some((stage) => stage.key === "contactado");
+  const isFunder = stages.some((stage) => stage.key === "reunion_agendada");
   const isConsultoria =
     !isVentaDirecta &&
+    !isFunder &&
     (c.playbookId === PB_CONSULTORIA ||
       ini?.playbookId === PB_CONSULTORIA ||
       stages.some((stage) => stage.key === "pagado"));
@@ -208,25 +212,65 @@ export default async function IniciativaOportunidadPage({
                 body: "La solicitud ya está en Lead entrante. Cuando haya conversación, pasala a Contactado.",
                 tone: "ops" as const,
               };
+  const funderNext =
+    currentStage?.key === "ganado"
+      ? {
+          title: "Ganado",
+          body: "Etapa terminal. Trato cerrado.",
+          tone: "wait" as const,
+        }
+      : currentStage?.key === "perdido"
+        ? {
+            title: "Perdido",
+            body: "Etapa terminal. El motivo queda en la ficha.",
+            tone: "wait" as const,
+          }
+        : currentStage?.key === "propuesta_enviada"
+          ? {
+              title: "Cerrar la propuesta",
+              body: "Marcá ganado si contrató, o perdido si no sigue.",
+              tone: "ops" as const,
+            }
+          : currentStage?.key === "diagnostico_realizado"
+            ? {
+                title: "Enviar propuesta",
+                body: "Cuando salga, pasá a Propuesta enviada.",
+                tone: "ops" as const,
+              }
+            : currentStage?.key === "reunion_confirmada"
+              ? {
+                  title: "Completar diagnóstico",
+                  body: "Tras la reunión, marcá Diagnóstico realizado.",
+                  tone: "ops" as const,
+                }
+              : {
+                  title: "Confirmar reunión",
+                  body: "Cuando la llamada ocurra, pasá a Reunión confirmada.",
+                  tone: "ops" as const,
+                };
   const next = isVentaDirecta
     ? ventaDirectaNext
-    : nextActionForCase({
-    status: c.status,
-    paymentStatus: c.paymentStatus,
-    stageKey: currentStage?.key,
-    stageRequiresHuman: currentStage?.requiresHuman,
-    isConsultoria,
-    assignedConsultantId: c.assignedConsultantId,
-    assignedConsultantName: assignedConsultant?.name ?? null,
-    awaitingReschedule: awaitingActive,
-    awaitingRescheduleUntil: awaiting?.until ?? null,
-  });
+    : isFunder
+      ? funderNext
+      : nextActionForCase({
+          status: c.status,
+          paymentStatus: c.paymentStatus,
+          stageKey: currentStage?.key,
+          stageRequiresHuman: currentStage?.requiresHuman,
+          isConsultoria,
+          assignedConsultantId: c.assignedConsultantId,
+          assignedConsultantName: assignedConsultant?.name ?? null,
+          awaitingReschedule: awaitingActive,
+          awaitingRescheduleUntil: awaiting?.until ?? null,
+        });
   const shellActive =
     ini?.slug === "diagnostico"
       ? "diagnostico"
       : ini?.slug === "noviembre-startup"
         ? "noviembre-startup"
-        : "iniciativas";
+        : ini?.slug === "contratacion" || isFunder
+          ? "funder"
+          : "iniciativas";
   const contactHref = c.contactId
     ? `/contactos/${c.contactId}`
     : "/contactos";
@@ -235,9 +279,11 @@ export default async function IniciativaOportunidadPage({
       ? "/procesos/diagnostico"
       : ini?.slug === "noviembre-startup"
         ? "/procesos/noviembre-startup"
-        : ini
-          ? `/iniciativas/${ini.slug}`
-          : "/iniciativas";
+        : ini?.slug === "contratacion" || isFunder
+          ? "/procesos/funder"
+          : ini
+            ? `/iniciativas/${ini.slug}`
+            : "/iniciativas";
   const notes = await listCaseNotes(c.id);
   const emailThreads = await listEmailThreadsForCase(c.id);
   const gmailSync = await getGmailMailboxSyncState(c.workspaceId);
@@ -271,6 +317,12 @@ export default async function IniciativaOportunidadPage({
         actions={
           isVentaDirecta ? (
             <VentaDirectaActions
+              caseId={c.id}
+              status={c.status}
+              stageKey={currentStage?.key}
+            />
+          ) : isFunder ? (
+            <FunderActions
               caseId={c.id}
               status={c.status}
               stageKey={currentStage?.key}
@@ -319,7 +371,10 @@ export default async function IniciativaOportunidadPage({
               esperando reagenda
             </span>
           ) : null}{" "}
-          {!isVentaDirecta && c.paymentStatus !== "paid" && c.status === "open" ? (
+          {!isVentaDirecta &&
+          !isFunder &&
+          c.paymentStatus !== "paid" &&
+          c.status === "open" ? (
             <span className="pill pill-warn">sin pago</span>
           ) : null}{" "}
           {c.paymentStatus === "paid" &&
@@ -416,6 +471,14 @@ export default async function IniciativaOportunidadPage({
               currentStage?.key !== "perdido" &&
               currentStage?.key !== "ganado" ? (
                 <VentaDirectaActions
+                  caseId={c.id}
+                  status={c.status}
+                  stageKey={currentStage?.key}
+                />
+              ) : isFunder &&
+                currentStage?.key !== "perdido" &&
+                currentStage?.key !== "ganado" ? (
+                <FunderActions
                   caseId={c.id}
                   status={c.status}
                   stageKey={currentStage?.key}
@@ -558,6 +621,10 @@ export default async function IniciativaOportunidadPage({
 
                   {isVentaDirecta ? (
                     <NoviembreStartupSolicitudPanel qualification={qualification} />
+                  ) : null}
+
+                  {isFunder ? (
+                    <FunderBookingPanel qualification={qualification} />
                   ) : null}
 
                   {isVentaDirecta ? null : (

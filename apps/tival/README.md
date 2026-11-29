@@ -144,6 +144,16 @@ npm run fake:calendly -- --http   # POST al server local (debe estar up)
 npm run fake:calendly -- --n8n-array  # envuelve como array (forma n8n)
 ```
 
+### API de booking (sin Calendly — Alfonsito / Funder)
+
+Contrato: [`docs/tival-booking-api.md`](../../docs/tival-booking-api.md). Requiere Google Drive+Calendar conectado en el workspace y `ALFONDO_API_KEY`.
+
+```bash
+npm run fake:booking              # availability → book → Meet
+npm run fake:booking -- --http
+npm run fake:booking -- --slots-only
+```
+
 Pago — referencia Alfondo: `external_reference = diag_{calendlyEventUuid}` → `POST /api/payments` con `action: payment_approved`.
 
 Enrichment diagnóstico (wizard + segmento): tras Calendly, si hay `utm_content` (= `qualification_log_id`), Tival llama `GET {ALFONDO_BASE_URL}/api/diagnostico/log/:id` con `ALFONDO_API_KEY` (async / Inngest). Fallos no bloquean el lead.

@@ -72,9 +72,9 @@ export const INITIATIVE_TYPES: InitiativeTypeDef[] = [
   {
     id: "programa",
     name: "Programa / wizard",
-    blurb: "Wizard autodiagnóstico. Placeholder.",
+    blurb: "Programa guiado. Default playbook Funder.",
     entry: "form",
-    defaultPlaybookSlug: "wizard-autodiagnostico",
+    defaultPlaybookSlug: "funder",
     configFields: [
       { key: "landingUrl", label: "Landing", placeholder: "https://…" },
     ],

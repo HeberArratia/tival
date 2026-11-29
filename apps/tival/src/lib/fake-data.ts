@@ -321,40 +321,73 @@ export const FAKE_STAGES_VENTA_DIRECTA: PlaybookStage[] = [
   },
 ];
 
-/** Preview UI — aún no operativo. */
+/** Funder — contratación (booking Alfonsito). */
 export const FAKE_STAGES_FUNDER: PlaybookStage[] = [
   {
-    id: "funder-lead",
+    id: "funder-reunion-agendada",
     playbookId: PB_FUNDER,
-    key: "lead",
-    name: "Lead wizard",
-    description: "Entrada al autodiagnóstico",
+    key: "reunion_agendada",
+    name: "Reunión agendada",
+    description: "Reservó slot; Meet creado. Esperando la llamada.",
     sortOrder: 1,
     requiresPayment: false,
     requiresHuman: false,
     actor: "integracion",
   },
   {
-    id: "funder-match",
+    id: "funder-reunion-confirmada",
     playbookId: PB_FUNDER,
-    key: "match",
-    name: "Match fondos",
-    description: "Elegibilidad y ruta",
+    key: "reunion_confirmada",
+    name: "Reunión confirmada",
+    description: "La reunión ocurrió / quedó confirmada.",
     sortOrder: 2,
     requiresPayment: false,
     requiresHuman: true,
     actor: "humano",
   },
   {
-    id: "funder-cierre",
+    id: "funder-diagnostico-realizado",
     playbookId: PB_FUNDER,
-    key: "cierre",
-    name: "Cierre programa",
-    description: "Inscripción / pago programa",
+    key: "diagnostico_realizado",
+    name: "Diagnóstico realizado",
+    description: "Se hizo el diagnóstico comercial Funder.",
     sortOrder: 3,
-    requiresPayment: true,
-    requiresHuman: false,
-    actor: "integracion",
+    requiresPayment: false,
+    requiresHuman: true,
+    actor: "humano",
+  },
+  {
+    id: "funder-propuesta-enviada",
+    playbookId: PB_FUNDER,
+    key: "propuesta_enviada",
+    name: "Propuesta enviada",
+    description: "Se envió la propuesta al cliente.",
+    sortOrder: 4,
+    requiresPayment: false,
+    requiresHuman: true,
+    actor: "humano",
+  },
+  {
+    id: "funder-ganado",
+    playbookId: PB_FUNDER,
+    key: "ganado",
+    name: "Ganado",
+    description: "Cierre ganado de esta oportunidad.",
+    sortOrder: 5,
+    requiresPayment: false,
+    requiresHuman: true,
+    actor: "humano",
+  },
+  {
+    id: "funder-perdido",
+    playbookId: PB_FUNDER,
+    key: "perdido",
+    name: "Perdido",
+    description: "Cierre no ganado. El motivo queda en lost_reason.",
+    sortOrder: 6,
+    requiresPayment: false,
+    requiresHuman: true,
+    actor: "humano",
   },
 ];
 
@@ -391,11 +424,11 @@ export const FAKE_PLAYBOOKS: FakePlaybookMeta[] = [
   },
   {
     id: PB_FUNDER,
-    slug: "wizard-autodiagnostico",
-    name: "Wizard autodiagnóstico",
-    blurb: "Autodiagnóstico guiado. Default para tipo programa.",
-    compatibleTypes: ["programa"],
-    comingSoon: true,
+    slug: "funder",
+    name: "Funder",
+    blurb:
+      "Reunión agendada → confirmada → diagnóstico → propuesta → ganado / perdido. Booking Alfonsito.",
+    compatibleTypes: ["agenda", "programa"],
     opportunityFields: FUNDER_FIELDS,
     stages: FAKE_STAGES_FUNDER,
   },
@@ -484,16 +517,17 @@ export const FAKE_INITIATIVES: FakeInitiative[] = [
   {
     id: INI_FUNDER,
     playbookId: PB_FUNDER,
-    typeId: "programa",
-    name: "Wizard autodiagnóstico (demo)",
-    slug: "wizard-autodiagnostico-demo",
-    blurb: "Placeholder · S1–S2.",
-    targetSegmentIds: ["s1", "s2"],
-    segmentMode: "classify",
-    fieldDefaults: {
-      wizard: "Wizard autodiagnóstico",
+    typeId: "agenda",
+    name: "Funder",
+    slug: "contratacion",
+    blurb:
+      "Contratación vía Alfonsito. Agenda 15 min + Meet; segmento fijo S0.",
+    targetSegmentIds: ["s0"],
+    segmentMode: "fixed",
+    config: {
+      source: "alfonsito",
+      calendarProfile: "funder",
     },
-    comingSoon: true,
   },
 ];
 
@@ -731,8 +765,9 @@ export function resolveOpportunityFields(caseRow: {
   driveFolderKey?: string | null;
   qualification?: Record<string, unknown> | null;
 }): ResolvedOpportunityField[] {
-  const pb = playbookMetaById(caseRow.playbookId);
   const ini = initiativeForCase(caseRow);
+  // Preferí el playbook de la iniciativa (UUID fake) sobre el id de DB.
+  const pb = playbookMetaById(ini?.playbookId ?? caseRow.playbookId);
   const fakeValues = CASE_FIELD_VALUES[caseRow.id] ?? {};
   const defaults = ini?.fieldDefaults ?? {};
   const q = (caseRow.qualification ?? {}) as Record<string, unknown>;
@@ -757,6 +792,34 @@ export function resolveOpportunityFields(caseRow: {
         : caseRow.createdAt
           ? new Date(caseRow.createdAt).toISOString()
           : null,
+    brief:
+      typeof q.brief === "string"
+        ? q.brief
+        : typeof q.brief_text === "string"
+          ? q.brief_text
+          : null,
+    region:
+      typeof q.region === "string"
+        ? q.region
+        : typeof (q.meta as { region?: unknown } | undefined)?.region ===
+            "string"
+          ? String((q.meta as { region: string }).region)
+          : null,
+    fondos:
+      typeof q.fondos_label === "string"
+        ? q.fondos_label
+        : Array.isArray(q.fondos)
+          ? q.fondos.map(String).join(", ")
+          : typeof q.fondos === "string"
+            ? q.fondos
+            : null,
+    campaign:
+      typeof q.campaign === "string"
+        ? q.campaign
+        : typeof (q.meta as { campaign?: unknown } | undefined)?.campaign ===
+            "string"
+          ? String((q.meta as { campaign: string }).campaign)
+          : null,
     mensaje_usuario:
       typeof q.mensaje_usuario === "string" ? q.mensaje_usuario : null,
     rut_facturacion:
@@ -774,7 +837,6 @@ export function resolveOpportunityFields(caseRow: {
         : q.closing_score === "no_fit"
           ? "no_fit"
           : null,
-    region: typeof q.region === "string" ? q.region : null,
     ruta_calendly: caseRow.calendlyRoute ?? null,
   };
 
@@ -850,6 +912,38 @@ export function extrasForCase(caseRow: {
   }
   if (typeof q.convocatoria === "string" && q.convocatoria.trim()) {
     extras.convocatoria = q.convocatoria.trim();
+  }
+
+  const meta =
+    q.meta && typeof q.meta === "object"
+      ? (q.meta as Record<string, unknown>)
+      : null;
+  const alfonsitoLead =
+    (typeof q.alfonsito_lead_id === "string" ||
+    typeof q.alfonsito_lead_id === "number"
+      ? String(q.alfonsito_lead_id)
+      : null) ||
+    (meta &&
+    (typeof meta.alfonsito_lead_id === "string" ||
+      typeof meta.alfonsito_lead_id === "number")
+      ? String(meta.alfonsito_lead_id)
+      : null);
+  if (alfonsitoLead) extras.alfonsito_lead_id = alfonsitoLead;
+  const dealId =
+    (typeof q.deal_id === "string" && q.deal_id.trim()
+      ? q.deal_id.trim()
+      : null) ||
+    (meta && typeof meta.deal_id === "string" && meta.deal_id.trim()
+      ? meta.deal_id.trim()
+      : null);
+  if (dealId) extras.deal_id = dealId;
+  if (typeof q.region_id === "number" || typeof q.region_id === "string") {
+    extras.region_id = String(q.region_id);
+  } else if (meta && (typeof meta.region_id === "number" || typeof meta.region_id === "string")) {
+    extras.region_id = String(meta.region_id);
+  }
+  if (typeof q.source === "string" && q.source.trim()) {
+    extras.source = q.source.trim();
   }
   if (typeof q.importe_clp === "number" && Number.isFinite(q.importe_clp)) {
     extras.importe_clp = String(Math.round(q.importe_clp));

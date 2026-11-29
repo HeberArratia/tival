@@ -29,6 +29,7 @@ export type ShellActive =
   | "integraciones"
   | "diagnostico"
   | "noviembre-startup"
+  | "funder"
   | "docs";
 
 export function AppShell({
@@ -74,6 +75,14 @@ export function AppShell({
           >
             <span className="dot" />
             noviembre-startup
+          </Link>
+          <Link
+            href="/procesos/funder"
+            className={active === "funder" ? "is-active" : undefined}
+            title="Iniciativa Funder (contratación)"
+          >
+            <span className="dot" />
+            Funder
           </Link>
 
           <div className="nav-label" style={{ marginTop: "1.1rem" }}>
@@ -312,7 +321,7 @@ export function PlaybookPill({
   const slugClass =
     meta.slug.includes("captacion") || meta.slug === "captacion"
       ? "pill-playbook-cap"
-      : meta.slug === "wizard-autodiagnostico"
+      : meta.slug === "funder"
         ? "pill-playbook-funder"
         : "pill-playbook";
   return (
