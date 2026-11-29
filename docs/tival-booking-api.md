@@ -128,6 +128,7 @@ Efectos (orden) para `source=alfonsito`:
 3. Crear evento Calendar + Meet (cuenta host).
 4. Crear oportunidad (playbook **funder**, etapa **reunión agendada**, segmento **S0**, `landing_source=contratacion`).
 5. Insertar fila en `bookings` con `case_id`. Si falla → **borra** el evento (compensación).
+6. Aviso Slack `#novedades` vía n8n (`N8N_FUNDER_BOOKED_SLACK_WEBHOOK_URL`) — solo si el case es nuevo; no bloquea el book.
 
 Iniciativa UI: `/iniciativas/contratacion` · opp: `/iniciativas/contratacion/oportunidades/{case_id}`.
 

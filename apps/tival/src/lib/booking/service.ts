@@ -24,6 +24,7 @@ import {
   meetCodeFromUrl,
   type BusyInterval,
 } from "@/lib/integrations/google-calendar/client";
+import { notifyFunderBooked } from "@/lib/integrations/n8n-funder-booked-notice";
 import { FUNDER_INITIATIVE_SLUG } from "@/workspaces/alfondo/playbook-funder";
 
 const UUID_RE =
@@ -433,9 +434,12 @@ export async function createBooking(body: unknown): Promise<BookResult> {
     (profile.id === "funder" ? FUNDER_INITIATIVE_SLUG : null);
 
   let caseId: string | null = null;
+  let notifyCase: Awaited<
+    ReturnType<typeof createFunderCaseFromBooking>
+  > | null = null;
   try {
     if (source === "alfonsito" || profile.id === "funder") {
-      const funderCase = await createFunderCaseFromBooking({
+      notifyCase = await createFunderCaseFromBooking({
         idempotencyKey,
         source,
         initiativeSlug: resolvedInitiative,
@@ -450,7 +454,7 @@ export async function createBooking(body: unknown): Promise<BookResult> {
         meetCode,
         googleCalendarEventId: createdEvent.event.id,
       });
-      caseId = funderCase.case.id;
+      caseId = notifyCase.case.id;
     }
 
     const bookingId = randomUUID();
@@ -479,6 +483,13 @@ export async function createBooking(body: unknown): Promise<BookResult> {
         caseId,
       })
       .returning();
+
+    // Slack al agendar (solo alta real; no bloquea el book).
+    if (notifyCase?.created) {
+      void notifyFunderBooked(notifyCase.case).catch((e) => {
+        console.error("[funder-booked-slack]", e);
+      });
+    }
 
     return { created: true, booking: row };
   } catch (err) {

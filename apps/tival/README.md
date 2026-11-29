@@ -130,6 +130,8 @@ Al confirmar el pago (`markPaid`, transferencia o Mercado Pago) Tival avisa en S
 N8N_PAID_SLACK_WEBHOOK_URL=https://<n8n>/webhook/tival-diagnostico-pagado
 # Al asignar consultor (mención Slack <@U…>)
 N8N_CONSULTANT_SLACK_WEBHOOK_URL=https://<n8n>/webhook/tival-consultor-asignado
+# Al agendar Funder / Alfonsito (POST /api/booking/book)
+N8N_FUNDER_BOOKED_SLACK_WEBHOOK_URL=https://primary-production-68327.up.railway.app/webhook/tival-funder-agendado
 ```
 
 Mercado Pago, Slack y Bigin aparecen en el catálogo (próximos).
